@@ -105,38 +105,3 @@ export function noWebsiteAnalysis(instagram: string): SiteAnalysis {
     issues: ["NO_WEBSITE"],
   };
 }
-
-const MAX_BYTES = 1_500_000;
-
-/** Один запрос к сайту самой компании (URL из импорта). Без обхода защит и без CAPTCHA. */
-export async function analyzeWebsite(url: string, instagram = ""): Promise<SiteAnalysis> {
-  if (!url) return noWebsiteAnalysis(instagram);
-  const target = /^https?:\/\//i.test(url) ? url : `https://${url}`;
-  const https = target.startsWith("https://");
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 8000);
-  try {
-    const res = await fetch(target, {
-      signal: ctrl.signal,
-      redirect: "follow",
-      headers: { "user-agent": "ClientHunterAI/0.1 (site-quality-check)", accept: "text/html" },
-    });
-    const reader = res.body?.getReader();
-    let received = 0;
-    const chunks: Uint8Array[] = [];
-    while (reader) {
-      const { done, value } = await reader.read();
-      if (done || !value) break;
-      received += value.byteLength;
-      chunks.push(value);
-      if (received > MAX_BYTES) break;
-    }
-    const html = Buffer.concat(chunks).toString("utf8");
-    const finalHttps = res.url.startsWith("https://");
-    return analyzeHtml(html, { https: finalHttps, httpStatus: res.status, reachable: res.ok });
-  } catch {
-    return analyzeHtml("", { https, httpStatus: null, reachable: false });
-  } finally {
-    clearTimeout(timer);
-  }
-}

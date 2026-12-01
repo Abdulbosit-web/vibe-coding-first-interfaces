@@ -53,8 +53,8 @@ function mapHeaders(headers: string[]): Partial<Record<keyof ImportRow, number>>
 }
 
 /** Разбор CSV или Excel (.xlsx/.xls) из буфера. Файл не сохраняется — только строки. */
-export function parseImport(buf: Buffer, opts: { defaults: { city: string; region: string; country: string; category: string } }): ImportReport {
-  const wb = XLSX.read(buf, { type: "buffer", raw: false });
+export function parseImport(buf: Uint8Array, opts: { defaults: { city: string; region: string; country: string; category: string } }): ImportReport {
+  const wb = XLSX.read(buf, { type: "array", raw: false });
   const sheet = wb.Sheets[wb.SheetNames[0]];
   if (!sheet) return { total: 0, valid: [], invalid: [], duplicatesInFile: 0 };
   const matrix = XLSX.utils.sheet_to_json<string[]>(sheet, { header: 1, blankrows: false, defval: "" });
